@@ -18,7 +18,37 @@ from ai_orchestration.phase_runtime import (
     verify_request,
 )
 from ai_orchestration.providers.base import ToolType
-from ai_orchestration.providers.cli import LLMToolFactory
+from ai_orchestration.providers.cli import CodexProvider
+
+DEFAULT_PHASE_TIMEOUT_SECONDS = 900.0
+
+
+class PhaseCodexProvider(CodexProvider):
+    """Codex provider with deterministic phase-runner permissions and timeout."""
+
+    def __init__(self, timeout_seconds: float) -> None:
+        self._timeout_seconds = timeout_seconds
+
+    def build_command(self, prompt: str, debug: bool = False) -> list[str]:
+        return [
+            self.get_binary_path(),
+            "exec",
+            "--ignore-user-config",
+            "--sandbox",
+            "workspace-write",
+            "-c",
+            'approval_policy="never"',
+            "--ephemeral",
+            prompt,
+        ]
+
+    def complete_structured(self, prompt: str, **kwargs):
+        return super().complete_structured(
+            prompt,
+            timeout=self._timeout_seconds,
+            **kwargs,
+        )
+
 
 app = typer.Typer(
     add_completion=False,
@@ -37,6 +67,10 @@ def main(
         typer.Option("--skill-root", exists=True, file_okay=False, resolve_path=True),
     ] = None,
     model: Annotated[str, typer.Option("--model")] = "codex",
+    timeout_seconds: Annotated[
+        float,
+        typer.Option("--timeout-seconds", min=30.0, max=3600.0),
+    ] = DEFAULT_PHASE_TIMEOUT_SECONDS,
     validate_only: Annotated[bool, typer.Option("--validate-only")] = False,
 ) -> None:
     """Validate REQUEST_PATH and optionally execute its phase."""
@@ -69,9 +103,7 @@ def main(
             StageConfig(model=model),
             skill_root=skill_root,
             http_provider_factory=lambda _selected: None,
-            cli_provider_factory=lambda selected: LLMToolFactory.create(
-                ToolType(selected)
-            ),
+            cli_provider_factory=lambda _selected: PhaseCodexProvider(timeout_seconds),
         )
     finally:
         os.chdir(previous_cwd)

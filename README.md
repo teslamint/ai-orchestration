@@ -72,7 +72,7 @@ uv sync --extra api
 
 ## compound-loop phase runtime
 
-`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing only repository-relative paths, digests, and byte lengths; it verifies those identities before and after the model call and atomically writes one bounded `compound-loop-phase-result/v1` file under the run's `.tmp/` directory.
+`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing repository-relative artifact identities and bounded skill invocation arguments; it verifies artifact identities before and after the model call and atomically writes one bounded `compound-loop-phase-result/v1` file under the run's `.tmp/` directory. The phase Codex process ignores machine-local configuration, uses an ephemeral workspace-write sandbox with approvals disabled, and defaults to a 900-second timeout.
 
 ```bash
 # Validate the request without spending a model call
@@ -81,10 +81,11 @@ ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
 
 # Execute the phase
 ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
-  --repo . --skill-root /path/to/compound-loop --model codex
+  --repo . --skill-root /path/to/compound-loop --model codex \
+  --timeout-seconds 900
 ```
 
-The runtime does not advance lifecycle state. `compound-loop` remains responsible for checking and publishing the temporary result.
+The phase worker follows the selected skill's native state and artifact contract. The transport runner does not independently advance lifecycle state; `compound-loop` remains responsible for checking the worker's durable output and publishing the temporary transport result.
 
 ## 사용 예시
 

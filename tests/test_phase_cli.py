@@ -3,9 +3,40 @@ import json
 
 from typer.testing import CliRunner
 
-from ai_orchestration.phase_cli import app
+from ai_orchestration.phase_cli import PhaseCodexProvider, app
 
 runner = CliRunner()
+
+
+def test_phase_codex_provider_pins_permissions_and_ephemeral_session():
+    provider = PhaseCodexProvider(timeout_seconds=900)
+
+    command = provider.build_command("review")
+
+    assert command == [
+        provider.get_binary_path(),
+        "exec",
+        "--ignore-user-config",
+        "--sandbox",
+        "workspace-write",
+        "-c",
+        'approval_policy="never"',
+        "--ephemeral",
+        "review",
+    ]
+
+
+def test_phase_cli_rejects_timeout_below_safety_floor(tmp_path):
+    request_path = tmp_path / "request.json"
+    request_path.write_text("{}", encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        [str(request_path), "--timeout-seconds", "29"],
+    )
+
+    assert result.exit_code != 0
+    assert "--timeout-seconds" in result.output
 
 
 def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
@@ -27,6 +58,7 @@ def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
         "phase": "review",
         "progress_path": ".release-loop/runs/widget/progress.md",
         "skill_path": "skills/reviewing/SKILL.md",
+        "arguments": ["mode:agent", "base:main"],
         "artifacts": [
             {
                 "role": "approved-plan",

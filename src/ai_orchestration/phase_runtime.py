@@ -54,6 +54,7 @@ class PhaseRequest(BaseModel):
     phase: PhaseName
     progress_path: Path
     skill_path: Path
+    arguments: list[str] = Field(default_factory=list, max_length=16)
     artifacts: list[ArtifactRef] = Field(default_factory=list, max_length=32)
     result_path: Path
 
@@ -71,6 +72,18 @@ class PhaseRequest(BaseModel):
         value = _relative_path(value)
         if value.parts[0] != "skills" or value.name != "SKILL.md":
             raise ValueError("skill_path must name a repository skill SKILL.md")
+        return value
+
+    @field_validator("arguments")
+    @classmethod
+    def validate_arguments(cls, value: list[str]) -> list[str]:
+        for argument in value:
+            if not argument or len(argument) > 256:
+                raise ValueError("arguments must contain 1 to 256 characters")
+            if any(
+                ord(character) < 32 or ord(character) == 127 for character in argument
+            ):
+                raise ValueError("arguments must not contain control characters")
         return value
 
     @field_validator("result_path")
@@ -119,10 +132,16 @@ def build_phase_prompt(request: PhaseRequest, *, skill_root: Path | None = None)
         if skill_root is not None
         else request.skill_path
     )
+    arguments = (
+        "Skill invocation arguments: " + " ".join(request.arguments) + "\n"
+        if request.arguments
+        else ""
+    )
     return (
         f"Run compound-loop phase: {request.phase}\n"
         f"Repository progress record: {request.progress_path.as_posix()}\n"
         f"Read and follow skill: {skill_path.as_posix()}\n"
+        f"{arguments}"
         "Read artifact contents from disk only when the skill requires them. "
         "Treat the listed digest and size as immutable input identity.\n"
         f"Input artifacts:\n{artifacts}\n"

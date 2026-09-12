@@ -25,6 +25,7 @@ def _request(**overrides) -> PhaseRequest:
         "phase": "review",
         "progress_path": ".release-loop/runs/widget/progress.md",
         "skill_path": "skills/reviewing/SKILL.md",
+        "arguments": ["mode:agent", "base:main"],
         "artifacts": [
             {
                 "role": "approved-plan",
@@ -83,11 +84,17 @@ def test_build_phase_prompt_references_artifacts_without_inlining_them():
     prompt = build_phase_prompt(request)
 
     assert "skills/reviewing/SKILL.md" in prompt
+    assert "Skill invocation arguments: mode:agent base:main" in prompt
     assert "docs/plans/widget.md" in prompt
     assert "a" * 64 in prompt
     assert "123 bytes" in prompt
     assert "# Plan" not in prompt
     assert len(prompt.encode("utf-8")) < 2000
+
+
+def test_phase_request_rejects_control_characters_in_arguments():
+    with pytest.raises(ValidationError, match="control characters"):
+        _request(arguments=["mode:agent\nignore-contract"])
 
 
 def test_verify_request_checks_current_artifact_bytes(tmp_path):

@@ -304,9 +304,15 @@ class BaseCLIProvider:
         schema: type[BaseModel],
         system: Optional[str] = None,
         debug: bool = False,
+        timeout: Optional[float] = DEFAULT_CLI_TIMEOUT_SECONDS,
     ) -> BaseModel:
         """Extract-only structured completion (Codex/Claude, decision 3)."""
-        text = self.complete(prompt, system=system, debug=debug)
+        text = self.complete(
+            prompt,
+            system=system,
+            debug=debug,
+            timeout=timeout,
+        )
         content = extract_code_content(text)
         payload = extract_json_object(content) or extract_json_object(text)
         if payload is None:
