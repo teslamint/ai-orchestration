@@ -70,6 +70,22 @@ uv sync
 uv sync --extra api
 ```
 
+## compound-loop phase runtime
+
+`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing only repository-relative paths, digests, and byte lengths; it verifies those identities before and after the model call and atomically writes one bounded `compound-loop-phase-result/v1` file under the run's `.tmp/` directory.
+
+```bash
+# Validate the request without spending a model call
+ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
+  --repo . --validate-only
+
+# Execute the phase
+ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
+  --repo . --skill-root /path/to/compound-loop --model codex
+```
+
+The runtime does not advance lifecycle state. `compound-loop` remains responsible for checking and publishing the temporary result.
+
 ## 사용 예시
 
 설치된 콘솔 스크립트 `ai-orchestration`을 바로 사용합니다. (`uv run ai-orchestration ...`도 동일하게

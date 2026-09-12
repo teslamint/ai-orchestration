@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 ai-orchestration = "ai_orchestration.cli:app"
+ai-orchestration-phase = "ai_orchestration.phase_cli:app"
 
 [project.optional-dependencies]
 api = [
