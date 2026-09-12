@@ -12,7 +12,6 @@ from typing import Callable, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ai_orchestration.config import StageConfig
-from ai_orchestration.providers.routing import complete_structured_with_fallback
 
 PhaseName = Literal["design", "plan", "implement", "review", "ship", "retro"]
 PhaseStatus = Literal["complete", "blocked", "failed"]
@@ -146,10 +145,10 @@ def build_phase_prompt(request: PhaseRequest, *, skill_root: Path | None = None)
         "Treat the listed digest and size as immutable input identity.\n"
         f"Input artifacts:\n{artifacts}\n"
         "Execute the skill's native entry, gate, artifact, and exit contracts. "
-        "Write its durable outputs where the skill requires them. The provider "
-        "response is only a compound-loop-phase-result/v1 transport wrapper: "
-        "keep its summary bounded and reference native output paths, digests, "
-        "and byte lengths instead of embedding their bodies."
+        "Write its durable outputs where the skill requires them. Return the "
+        "skill's native exit output as the final provider response. Do not "
+        "create a compound-loop transport wrapper; the deterministic caller "
+        "creates that wrapper after the process exits."
     )
 
 
@@ -250,28 +249,28 @@ def execute_phase(
     stage: StageConfig,
     *,
     skill_root: Path | None = None,
-    http_provider_factory: Callable[[str], object],
     cli_provider_factory: Callable[[str], object],
-    complete: Callable = complete_structured_with_fallback,
 ) -> PhaseExecution:
     """Execute one phase and atomically write its bounded structured result."""
     repo = repo.resolve()
     verify_request(repo, request, skill_root=skill_root)
     target = repo / request.result_path
     prompt = build_phase_prompt(request, skill_root=skill_root)
-    result, provider = complete(
-        stage,
-        prompt,
-        schema=PhaseWorkerResult,
-        http_provider_factory=http_provider_factory,
-        cli_provider_factory=cli_provider_factory,
+    provider = cli_provider_factory(stage.model)
+    provider.complete(prompt)
+    result = PhaseWorkerResult(
+        status="complete",
+        summary=(
+            f"{request.phase} worker process exited successfully; "
+            "validate native phase state and artifacts before advancing"
+        ),
+        artifacts=[],
+        next_action="Validate the selected progress record and native phase artifacts.",
     )
-    if not isinstance(result, PhaseWorkerResult):
-        result = PhaseWorkerResult.model_validate(result)
     verify_request(repo, request, skill_root=skill_root)
     _write_result(target, result)
     return PhaseExecution(
-        provider=provider,
+        provider=stage.model,
         prompt_bytes=len(prompt.encode("utf-8")),
         result_path=request.result_path,
     )

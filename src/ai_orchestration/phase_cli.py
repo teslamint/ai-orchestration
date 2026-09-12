@@ -42,8 +42,8 @@ class PhaseCodexProvider(CodexProvider):
             prompt,
         ]
 
-    def complete_structured(self, prompt: str, **kwargs):
-        return super().complete_structured(
+    def complete(self, prompt: str, **kwargs):
+        return super().complete(
             prompt,
             timeout=self._timeout_seconds,
             **kwargs,
@@ -102,7 +102,6 @@ def main(
             request,
             StageConfig(model=model),
             skill_root=skill_root,
-            http_provider_factory=lambda _selected: None,
             cli_provider_factory=lambda _selected: PhaseCodexProvider(timeout_seconds),
         )
     finally:

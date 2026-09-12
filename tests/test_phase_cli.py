@@ -26,6 +26,24 @@ def test_phase_codex_provider_pins_permissions_and_ephemeral_session():
     ]
 
 
+def test_phase_codex_provider_uses_configured_timeout(monkeypatch):
+    observed = {}
+
+    def fake_complete(_provider, prompt, **kwargs):
+        observed.update(prompt=prompt, **kwargs)
+        return "native result"
+
+    monkeypatch.setattr(
+        "ai_orchestration.providers.cli.CodexProvider.complete",
+        fake_complete,
+    )
+
+    result = PhaseCodexProvider(timeout_seconds=777).complete("review")
+
+    assert result == "native result"
+    assert observed == {"prompt": "review", "timeout": 777}
+
+
 def test_phase_cli_rejects_timeout_below_safety_floor(tmp_path):
     request_path = tmp_path / "request.json"
     request_path.write_text("{}", encoding="utf-8")

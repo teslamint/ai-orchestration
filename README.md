@@ -72,7 +72,7 @@ uv sync --extra api
 
 ## compound-loop phase runtime
 
-`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing repository-relative artifact identities and bounded skill invocation arguments; it verifies artifact identities before and after the model call and atomically writes one bounded `compound-loop-phase-result/v1` file under the run's `.tmp/` directory. The phase Codex process ignores machine-local configuration, uses an ephemeral workspace-write sandbox with approvals disabled, and defaults to a 900-second timeout.
+`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing repository-relative artifact identities and bounded skill invocation arguments. Codex returns the selected skill's native exit output; after the process exits, the deterministic runner verifies artifact identities again and atomically writes one bounded `compound-loop-phase-result/v1` transport file under the run's `.tmp/` directory. The phase process ignores machine-local configuration, uses an ephemeral workspace-write sandbox with approvals disabled, and defaults to a 900-second timeout.
 
 ```bash
 # Validate the request without spending a model call

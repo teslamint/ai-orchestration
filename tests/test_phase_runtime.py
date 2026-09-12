@@ -1,5 +1,4 @@
 import hashlib
-import json
 from pathlib import Path
 
 import pytest
@@ -89,6 +88,8 @@ def test_build_phase_prompt_references_artifacts_without_inlining_them():
     assert "a" * 64 in prompt
     assert "123 bytes" in prompt
     assert "# Plan" not in prompt
+    assert "Return the skill's native exit output" in prompt
+    assert "Do not create a compound-loop transport wrapper" in prompt
     assert len(prompt.encode("utf-8")) < 2000
 
 
@@ -128,35 +129,30 @@ def test_verify_request_requires_precreated_result_parent(tmp_path):
 
 
 def test_execute_phase_writes_bounded_structured_result_atomically(tmp_path):
-    result = PhaseWorkerResult(
-        status="complete",
-        summary="Review clean.",
-        artifacts=[],
-        next_action=None,
-    )
     calls = []
 
-    def complete(stage, prompt, **kwargs):
-        calls.append((stage, prompt, kwargs))
-        return result, "codex"
+    class Provider:
+        def complete(self, prompt):
+            calls.append(prompt)
+            return '{"scope": {"mode": "local-aligned"}}'
 
     request = _materialized_request(tmp_path)
     output = execute_phase(
         tmp_path,
         request,
         StageConfig(model="codex"),
-        complete=complete,
-        http_provider_factory=lambda _model: None,
-        cli_provider_factory=lambda _binary: None,
+        cli_provider_factory=lambda _binary: Provider(),
     )
 
     target = tmp_path / request.result_path
+    result = PhaseWorkerResult.model_validate_json(target.read_text(encoding="utf-8"))
     assert output.provider == "codex"
     assert output.prompt_bytes < 2000
-    assert json.loads(target.read_text(encoding="utf-8")) == result.model_dump(
-        mode="json", by_alias=True
-    )
-    assert calls[0][0] == StageConfig(model="codex")
+    assert result.status == "complete"
+    assert result.artifacts == []
+    assert "validate native phase state" in result.summary
+    assert result.schema_ == "compound-loop-phase-result/v1"
+    assert calls == [build_phase_prompt(request)]
     assert not list(target.parent.glob("*.tmp"))
 
 
@@ -170,7 +166,5 @@ def test_execute_phase_refuses_to_overwrite_existing_result(tmp_path):
             tmp_path,
             request,
             StageConfig(model="codex"),
-            complete=lambda *_args, **_kwargs: None,
-            http_provider_factory=lambda _model: None,
             cli_provider_factory=lambda _binary: None,
         )
