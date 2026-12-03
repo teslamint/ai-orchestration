@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Minimum supported Python is now 3.11; Python 3.10 is end of life, and this clears the `filelock` Dependabot alerts. No issue number exists.
-- The C3-CT contract manifest now pins compound-loop `f2bb8f2` (teslamint/compound-loop#52), which ships the `ai-orchestration-phase` runtime contract. `--compound-loop-path` and `COMPOUND_LOOP_SOURCE` must point at a checkout of that commit; the supported schema literals are unchanged.
+- The C3-CT gate and CI now pin compound-loop `f2bb8f2` (teslamint/compound-loop#52), which ships the `ai-orchestration-phase` runtime contract, through the bundled `tests/fixtures/compound_loop/manifest.json`; `COMPOUND_LOOP_SOURCE` must point at a checkout of that commit. A `--compound-loop-manifest` you supply keeps its own pin, and the supported schema literals are unchanged (#13).
 
 ### Fixed
 - CLI provider calls and `run_command` tasks no longer leave their child process running when the orchestrator exits for any reason other than a timeout, such as Ctrl-C. Children run in their own session, so the terminal never signalled them; the whole process group is now killed on every exit path. No issue or PR number exists for this fix yet.
