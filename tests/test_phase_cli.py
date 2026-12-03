@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 
 from typer.testing import CliRunner
 
@@ -55,7 +56,7 @@ def test_phase_cli_rejects_timeout_below_safety_floor(tmp_path):
     )
 
     assert result.exit_code != 0
-    assert "--timeout-seconds" in result.output
+    assert "--timeout-seconds" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
 
 
 def _write_request(tmp_path):
