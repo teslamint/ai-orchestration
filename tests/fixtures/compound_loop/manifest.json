@@ -1,9 +1,9 @@
 {
   "schema": "eval-contract/v1",
-  "source_commit": "59dcff696ba2aa3bfa24a46ed77baee5c41c2ac6",
+  "source_commit": "f2bb8f2345171a1de33e2117741e094141126914",
   "source_paths": {
-    "skills/release-loop/references/progress-schema.md": "e033ce43217d06874c43cded54850293b643ee85dc507037ef2be11d15ba7037",
-    "skills/planning/schemas/plan-schema.md": "9ca9f437dd3b98cf85d5b16a8edb764f0cccd32dac9d5982a3b1b535ad42968d",
+    "skills/release-loop/references/progress-schema.md": "a55703b52e13856e9d9624490378a8d6d82d6b2ff62b729791fd2d183c0a40a5",
+    "skills/planning/schemas/plan-schema.md": "dd4accc0864c0f54e56da07e32064e061ac21534e3c02bd5bd8cab6868940fbe",
     "schemas/headless-contract.md": "4a680c1b3ddebece021062698f85acbf336d8b81c974c7befec9dfae71deab3b",
     "skills/planning/scripts/validate-plan-frontmatter.py": "4f0c9fbbcab7af4ef92c82a65d34fc747437eb73b5fe2734194b7859884756f6"
   },
