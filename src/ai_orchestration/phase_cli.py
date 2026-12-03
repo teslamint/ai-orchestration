@@ -45,11 +45,8 @@ class PhaseCodexProvider(CodexProvider):
         ]
 
     def complete(self, prompt: str, **kwargs):
-        return super().complete(
-            prompt,
-            timeout=self._timeout_seconds,
-            **kwargs,
-        )
+        kwargs["timeout"] = self._timeout_seconds
+        return super().complete(prompt, **kwargs)
 
 
 app = typer.Typer(

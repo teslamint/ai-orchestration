@@ -77,7 +77,7 @@ uv sync --extra api
 ```bash
 # Validate the request without spending a model call
 ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
-  --repo . --validate-only
+  --repo . --skill-root /path/to/compound-loop --validate-only
 
 # Execute the phase
 ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \

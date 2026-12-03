@@ -3,6 +3,7 @@ import json
 import os
 import re
 
+from pydantic import BaseModel
 from typer.testing import CliRunner
 
 from ai_orchestration.phase_cli import PhaseCodexProvider, app
@@ -44,6 +45,29 @@ def test_phase_codex_provider_uses_configured_timeout(monkeypatch):
 
     assert result == "native result"
     assert observed == {"prompt": "review", "timeout": 777}
+
+
+def test_phase_codex_provider_structured_call_keeps_configured_timeout(monkeypatch):
+    observed = {}
+
+    def fake_complete(_provider, prompt, **kwargs):
+        observed.update(kwargs)
+        return '{"value": "ok"}'
+
+    monkeypatch.setattr(
+        "ai_orchestration.providers.cli.CodexProvider.complete",
+        fake_complete,
+    )
+
+    class Answer(BaseModel):
+        value: str
+
+    result = PhaseCodexProvider(timeout_seconds=777).complete_structured(
+        "review", schema=Answer
+    )
+
+    assert result == Answer(value="ok")
+    assert observed["timeout"] == 777
 
 
 def test_phase_cli_rejects_timeout_below_safety_floor(tmp_path):
