@@ -70,6 +70,23 @@ uv sync
 uv sync --extra api
 ```
 
+## compound-loop phase runtime
+
+`ai-orchestration-phase` runs one `compound-loop` phase in a fresh Codex CLI context. It accepts a `compound-loop-phase-request/v1` JSON file containing repository-relative artifact identities and bounded skill invocation arguments. Codex returns the selected skill's native exit output; after the process exits, the deterministic runner verifies artifact identities again and atomically writes one bounded `compound-loop-phase-result/v1` transport file under the run's `.tmp/` directory. The phase process ignores machine-local configuration, uses an ephemeral workspace-write sandbox with approvals disabled, and defaults to a 900-second timeout.
+
+```bash
+# Validate the request without spending a model call
+ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
+  --repo . --skill-root /path/to/compound-loop --validate-only
+
+# Execute the phase
+ai-orchestration-phase .release-loop/runs/<feature>/.tmp/request.json \
+  --repo . --skill-root /path/to/compound-loop --model codex \
+  --timeout-seconds 900
+```
+
+The phase worker follows the selected skill's native state and artifact contract. The transport runner does not independently advance lifecycle state; `compound-loop` remains responsible for checking the worker's durable output and publishing the temporary transport result.
+
 ## 사용 예시
 
 설치된 콘솔 스크립트 `ai-orchestration`을 바로 사용합니다. (`uv run ai-orchestration ...`도 동일하게

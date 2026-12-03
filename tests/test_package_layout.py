@@ -27,6 +27,7 @@ def test_pyproject_declares_console_script():
     data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
     scripts = data["project"]["scripts"]
     assert scripts["ai-orchestration"] == "ai_orchestration.cli:app"
+    assert scripts["ai-orchestration-phase"] == "ai_orchestration.phase_cli:app"
 
 
 def test_pyproject_declares_openai_dependency():
