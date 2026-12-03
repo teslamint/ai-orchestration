@@ -78,11 +78,13 @@ def test_phase_request_rejects_unsafe_or_non_temporary_paths(field, value):
         _request(**{field: value})
 
 
-@pytest.mark.parametrize("schema", [None, "compound-loop-phase-request/v2"])
+@pytest.mark.parametrize("schema", [None, "compound-loop-phase-request/v2", "schema_"])
 def test_phase_request_requires_the_v1_schema_key(schema):
     values = _request().model_dump(mode="json", by_alias=True)
     if schema is None:
         del values["schema"]
+    elif schema == "schema_":
+        values["schema_"] = values.pop("schema")
     else:
         values["schema"] = schema
 

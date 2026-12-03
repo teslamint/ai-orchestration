@@ -44,7 +44,7 @@ class ArtifactRef(BaseModel):
 class PhaseRequest(BaseModel):
     """One fresh-context compound-loop phase invocation."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid")
 
     schema_: Literal["compound-loop-phase-request/v1"] = Field(alias="schema")
     phase: PhaseName
