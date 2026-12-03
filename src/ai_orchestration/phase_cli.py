@@ -11,6 +11,7 @@ import typer
 from pydantic import ValidationError
 
 from ai_orchestration.config import StageConfig
+from ai_orchestration.errors import OrchestrationError
 from ai_orchestration.phase_runtime import (
     PhaseRequest,
     build_phase_prompt,
@@ -27,6 +28,7 @@ class PhaseCodexProvider(CodexProvider):
     """Codex provider with deterministic phase-runner permissions and timeout."""
 
     def __init__(self, timeout_seconds: float) -> None:
+        super().__init__()
         self._timeout_seconds = timeout_seconds
 
     def build_command(self, prompt: str, debug: bool = False) -> list[str]:
@@ -52,6 +54,7 @@ class PhaseCodexProvider(CodexProvider):
 
 app = typer.Typer(
     add_completion=False,
+    pretty_exceptions_show_locals=False,
     help="Run one compound-loop phase through ai-orchestration.",
 )
 
@@ -104,6 +107,9 @@ def main(
             skill_root=skill_root,
             cli_provider_factory=lambda _selected: PhaseCodexProvider(timeout_seconds),
         )
+    except (OrchestrationError, OSError, ValueError) as exc:
+        typer.echo(f"phase failed: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
     finally:
         os.chdir(previous_cwd)
 

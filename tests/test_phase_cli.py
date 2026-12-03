@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 
 from typer.testing import CliRunner
 
@@ -57,7 +58,7 @@ def test_phase_cli_rejects_timeout_below_safety_floor(tmp_path):
     assert "--timeout-seconds" in result.output
 
 
-def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
+def _write_request(tmp_path):
     progress = tmp_path / ".release-loop/runs/widget/progress.md"
     result_parent = tmp_path / ".release-loop/runs/widget/.tmp"
     skill_root = tmp_path / "plugin"
@@ -89,6 +90,20 @@ def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
     }
     request_path = tmp_path / "request.json"
     request_path.write_text(json.dumps(request), encoding="utf-8")
+    return request_path, skill_root, result_parent / "review-result.json"
+
+
+def _fake_codex(tmp_path, monkeypatch, script):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    codex = bin_dir / "codex"
+    codex.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    codex.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+
+
+def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
+    request_path, skill_root, result_path = _write_request(tmp_path)
 
     result = runner.invoke(
         app,
@@ -105,3 +120,35 @@ def test_phase_cli_validate_only_checks_request_without_model_call(tmp_path):
     assert result.exit_code == 0
     assert "request valid" in result.output
     assert "prompt_bytes=" in result.output
+    assert not result_path.exists()
+
+
+def test_phase_cli_executes_codex_and_writes_transport_result(tmp_path, monkeypatch):
+    request_path, skill_root, result_path = _write_request(tmp_path)
+    _fake_codex(tmp_path, monkeypatch, "echo native-review-envelope")
+
+    result = runner.invoke(
+        app,
+        [str(request_path), "--repo", str(tmp_path), "--skill-root", str(skill_root)],
+    )
+
+    assert result.exception is None, result.output
+    assert "phase complete: provider=codex" in result.output
+    transport = json.loads(result_path.read_text(encoding="utf-8"))
+    assert transport["schema"] == "compound-loop-phase-result/v1"
+    assert transport["status"] == "complete"
+
+
+def test_phase_cli_provider_failure_exits_nonzero_without_result(tmp_path, monkeypatch):
+    request_path, skill_root, result_path = _write_request(tmp_path)
+    _fake_codex(tmp_path, monkeypatch, "echo boom >&2; exit 3")
+
+    result = runner.invoke(
+        app,
+        [str(request_path), "--repo", str(tmp_path), "--skill-root", str(skill_root)],
+    )
+
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "phase failed:" in result.output
+    assert not result_path.exists()
