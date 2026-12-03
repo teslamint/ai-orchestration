@@ -46,10 +46,7 @@ class PhaseRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    schema_: Literal["compound-loop-phase-request/v1"] = Field(
-        default="compound-loop-phase-request/v1",
-        alias="schema",
-    )
+    schema_: Literal["compound-loop-phase-request/v1"] = Field(alias="schema")
     phase: PhaseName
     progress_path: Path
     skill_path: Path

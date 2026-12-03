@@ -21,6 +21,7 @@ def _digest(content: bytes) -> str:
 
 def _request(**overrides) -> PhaseRequest:
     values = {
+        "schema": "compound-loop-phase-request/v1",
         "phase": "review",
         "progress_path": ".release-loop/runs/widget/progress.md",
         "skill_path": "skills/reviewing/SKILL.md",
@@ -75,6 +76,18 @@ def _materialized_request(root: Path) -> PhaseRequest:
 def test_phase_request_rejects_unsafe_or_non_temporary_paths(field, value):
     with pytest.raises(ValidationError):
         _request(**{field: value})
+
+
+@pytest.mark.parametrize("schema", [None, "compound-loop-phase-request/v2"])
+def test_phase_request_requires_the_v1_schema_key(schema):
+    values = _request().model_dump(mode="json", by_alias=True)
+    if schema is None:
+        del values["schema"]
+    else:
+        values["schema"] = schema
+
+    with pytest.raises(ValidationError, match="schema"):
+        PhaseRequest.model_validate(values)
 
 
 def test_build_phase_prompt_references_artifacts_without_inlining_them():
