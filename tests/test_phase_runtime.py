@@ -172,14 +172,44 @@ def test_execute_phase_writes_bounded_structured_result_atomically(tmp_path):
 
 
 def test_execute_phase_refuses_to_overwrite_existing_result(tmp_path):
+    calls = []
+
+    class Provider:
+        def complete(self, prompt):
+            calls.append(prompt)
+
     request = _materialized_request(tmp_path)
     target = tmp_path / request.result_path
-    target.write_text("foreign\n", encoding="utf-8")
+    target.write_bytes(b"foreign\n")
 
     with pytest.raises(FileExistsError):
         execute_phase(
             tmp_path,
             request,
             StageConfig(model="codex"),
-            cli_provider_factory=lambda _binary: None,
+            cli_provider_factory=lambda _binary: Provider(),
         )
+
+    assert calls == []
+    assert target.read_bytes() == b"foreign\n"
+    assert sorted(p.name for p in target.parent.iterdir()) == [target.name]
+
+
+def test_execute_phase_preserves_result_created_during_provider_call(tmp_path):
+    request = _materialized_request(tmp_path)
+    target = tmp_path / request.result_path
+
+    class Provider:
+        def complete(self, prompt):
+            target.write_bytes(b"concurrent\n")
+
+    with pytest.raises(FileExistsError):
+        execute_phase(
+            tmp_path,
+            request,
+            StageConfig(model="codex"),
+            cli_provider_factory=lambda _binary: Provider(),
+        )
+
+    assert target.read_bytes() == b"concurrent\n"
+    assert sorted(p.name for p in target.parent.iterdir()) == [target.name]
