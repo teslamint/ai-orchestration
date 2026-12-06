@@ -213,3 +213,26 @@ def test_execute_phase_preserves_result_created_during_provider_call(tmp_path):
 
     assert target.read_bytes() == b"concurrent\n"
     assert sorted(p.name for p in target.parent.iterdir()) == [target.name]
+
+
+def test_execute_phase_rejects_artifact_changed_during_provider_call(tmp_path):
+    request = _materialized_request(tmp_path)
+    plan = tmp_path / "docs/plans/widget.md"
+    target = tmp_path / request.result_path
+    calls = []
+
+    class Provider:
+        def complete(self, prompt):
+            calls.append(prompt)
+            plan.write_text("# Nope\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="digest mismatch"):
+        execute_phase(
+            tmp_path,
+            request,
+            StageConfig(model="codex"),
+            cli_provider_factory=lambda _binary: Provider(),
+        )
+
+    assert len(calls) == 1
+    assert list(target.parent.iterdir()) == []
